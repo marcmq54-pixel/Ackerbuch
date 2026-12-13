@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f4d2b">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Ackerbuch</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f4f6f1;--card:#fff;--ink:#16210f;--mut:#5b6653;--line:#d9dfd3;--g:#1f4d2b;--g2:#2f7a42;--acc:#f2b705;--red:#c0392b}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;display:flex;flex-direction:column}
+header{background:var(--g);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;display:flex;align-items:center;gap:12px}
+header h1{font-size:22px;margin:0;font-weight:800;flex:1}
+header{flex-wrap:wrap}
+.badge{font-size:14px;background:rgba(255,255,255,.15);padding:4px 10px;border-radius:99px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60vw}
+main{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch}
+section.view{display:none;padding:16px;max-width:900px;margin:0 auto}
+section.view.on{display:block}
+#v-karte.on{display:flex;flex-direction:column;max-width:none;padding:0;height:100%}
+#map{flex:1;min-height:300px}
+nav{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));background:#fff;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;padding:8px 1px 10px;font:600 12.5px Figtree,sans-serif;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;min-height:56px;position:relative}
+nav button svg{width:25px;height:25px}
+nav button.on{color:var(--g)}
+nav button.on svg{stroke:var(--g2)}
+nav .cnt{position:absolute;top:4px;left:calc(50% + 6px);background:var(--acc);color:#1b1600;font-size:11px;border-radius:99px;padding:0 5px;line-height:16px}
+h2{font-size:28px;line-height:1.1;margin:4px 0 14px}
+h3{font-size:19px;margin:20px 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:2px solid var(--g);background:#fff;color:var(--g);font:700 17px Figtree,sans-serif;cursor:pointer}
+.btn.p{background:var(--g);color:#fff}
+.btn.y{background:var(--acc);border-color:var(--acc);color:#1b1600}
+.btn.r{border-color:var(--red);color:var(--red)}
+.btn.big{width:100%;min-height:64px;font-size:20px}
+.btn.sm{min-height:44px;padding:0 12px;font-size:15px}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.row>*{flex:1 1 140px}
+label{display:block;font-weight:600;font-size:15px;margin:10px 0 4px;color:var(--mut)}
+label.chk{display:flex;gap:12px;align-items:center;color:var(--ink);font-size:17px;margin:0;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+label.chk input{width:26px;min-height:26px;flex:none}
+input,select,textarea{width:100%;font:17px Figtree,sans-serif;padding:11px 12px;border:1.5px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);min-height:48px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 16px;font:600 17px Figtree,sans-serif;min-height:52px;cursor:pointer;color:var(--ink)}
+.chip.on{border-color:var(--g2);background:#e4f1e6;color:var(--g)}
+.list .it{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.list .it:last-child{border-bottom:0}
+.it .t{flex:1}
+.it .t b{display:block}
+.it .t small{color:var(--mut)}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.big-num{font-size:40px;font-weight:800;line-height:1}
+.live{background:var(--g);color:#fff;border:0}
+.live .mut{color:#cfe3d2}
+.live h2{color:#fff;margin-bottom:6px}
+.live .sub{border-top:1px solid rgba(255,255,255,.2);margin-top:12px;padding-top:12px;align-items:center}
+.here{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;margin:10px 0}
+.dot{width:14px;height:14px;border-radius:50%;background:#9aa;flex:none}
+.dot.in{background:var(--acc);box-shadow:0 0 0 4px rgba(242,183,5,.35)}
+.prompt{border:3px solid var(--acc);background:#fffbea}
+.prompt.leave{border-color:var(--g2);background:#eef7ef}
+.ent{border-left:5px solid var(--line)}
+.ent.cur{border-left-color:var(--acc)}
+.ent.done{border-left-color:var(--g2)}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:2px 8px;border-radius:99px;background:#e4f1e6;color:var(--g);white-space:nowrap}
+.tag.o{background:#f1f1ec;color:var(--mut)}
+.tag.y{background:#fff1bf;color:#6b5200}
+.wx{font-size:14px;color:var(--mut);margin-top:4px}
+#drawbar{display:none;position:absolute;left:10px;right:10px;bottom:10px;z-index:900;background:#fff;border-radius:14px;padding:10px;box-shadow:0 4px 18px rgba(0,0,0,.25)}
+#drawbar.on{display:block}
+#mapbar{position:absolute;top:10px;left:56px;right:10px;z-index:900;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+#mapbar .btn{min-height:44px;font-size:15px;box-shadow:0 2px 8px rgba(0,0,0,.2)}
+.mapwrap{position:relative;flex:1;display:flex}
+.flabel{background:rgba(31,77,43,.85);color:#fff;border:0;font:700 13px Figtree,sans-serif;box-shadow:none;padding:2px 6px}
+.flabel:before{display:none}
+#modal{position:fixed;inset:0;background:rgba(10,20,10,.55);z-index:2000;display:none;align-items:flex-end;justify-content:center}
+#modal.on{display:flex}
+#modal .box{background:#fff;width:100%;max-width:620px;max-height:92vh;overflow:auto;border-radius:18px 18px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom))}
+@media(min-width:700px){#modal{align-items:center}#modal .box{border-radius:18px}}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#16210f;color:#fff;padding:12px 18px;border-radius:12px;z-index:3000;display:none;font-weight:600;max-width:90vw}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;padding:6px 4px;border-bottom:1px solid var(--line);vertical-align:top}
+.scroll{overflow-x:auto}
+.sep{height:1px;background:var(--line);margin:14px 0}
+.fsel{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:0 12px;margin-top:8px}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Ackerbuch</h1><span id="syncbadge" class="badge" style="display:none"></span><span id="gpsbadge" class="badge">GPS aus</span></header>
+<main>
+  <section class="view on" id="v-arbeit"></section>
+  <section class="view" id="v-auftraege"></section>
+  <section class="view" id="v-karte">
+    <div class="mapwrap">
+      <div id="map"></div>
+      <div id="mapbar">
+        <button class="btn" id="b-center">Mein Standort</button>
+        <button class="btn" id="b-layer">Luftbild</button>
+        <button class="btn p" id="b-draw">+ Fläche zeichnen</button>
+      </div>
+      <div id="drawbar">
+        <div class="small mut" id="drawinfo">Tippe die Ecken der Fläche nacheinander an.</div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn" id="d-undo">Zurück</button>
+          <button class="btn" id="d-gps">Ecke = Standort</button>
+          <button class="btn r" id="d-cancel">Abbrechen</button>
+          <button class="btn p" id="d-ok">Fertig</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section class="view" id="v-flaechen"></section>
+  <section class="view" id="v-betrieb"></section>
+  <section class="view" id="v-verlauf"></section>
+</main>
+<nav>
+  <button data-v="arbeit" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="16" r="4"/><circle cx="18" cy="17" r="2.5"/><path d="M7 12V6h6l3 6h3v5M11 16h4.5"/></svg>Arbeit</button>
+  <button data-v="auftraege"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4h6v3H9zM7 5H5v16h14V5h-2M8 12l2 2 4-4M8 17h8"/></svg>Aufträge</button>
+  <button data-v="karte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Karte</button>
+  <button data-v="flaechen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7l8-4 8 4-8 4-8-4zM4 12l8 4 8-4M4 17l8 4 8-4"/></svg>Flächen</button>
+  <button data-v="betrieb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/></svg>Betrieb</button>
+  <button data-v="verlauf"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 4h11v16H5V7zM8 4v3H5M9 11h6M9 15h6"/></svg>Verlauf</button>
+</nav>
+<div id="modal"><div class="box" id="mbox"></div></div>
+<div id="toast"></div>
+<input type="file" id="fileIn" accept=".json,.geojson,application/json" hidden>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script>
+{
+/* ---------- Daten ---------- */
+const KEY = 'ackerbuch.v1';
+const TYPES = {
+  spritze: {name:'Feldspritze', work:'Pflanzenschutz', prod:'Pflanzenschutzmittel', unit:'l/ha', units:['l/ha','kg/ha','ml/ha'], bbch:true, wx:true},
+  duenger: {name:'Düngerstreuer', work:'Düngung', prod:'Dünger', unit:'kg/ha', units:['kg/ha','dt/ha','m³/ha','l/ha'], bbch:true},
+  guelle:  {name:'Güllefass', work:'Organische Düngung', prod:'Wirtschaftsdünger', unit:'m³/ha', units:['m³/ha','t/ha'], bbch:true},
+  saat:    {name:'Sämaschine', work:'Aussaat', prod:'Saatgut / Sorte', unit:'kg/ha', units:['kg/ha','Körner/m²','Einheiten/ha']},
+  boden:   {name:'Bodenbearbeitung', work:'Bodenbearbeitung', prod:null},
+  ernte:   {name:'Erntegerät', work:'Ernte', prod:'Erntegut', unit:'t/ha', units:['t/ha','dt/ha','Ballen']},
+  sonst:   {name:'Sonstiges', work:'Sonstige Arbeit', prod:null}
+};
+const WORKS = ['Pflügen','Grubbern','Eggen','Walzen','Mulchen','Striegeln','Hacken','Mähen','Schwaden','Pressen','Transport'];
+const BLANK = () => ({fields:[], tractors:[], implements:[], staff:[], plans:[], jobs:[], active:null, settings:{sim:false}});
+
+let D = BLANK();
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) D = Object.assign(D, s); } catch(e) {}
+D.staff = D.staff || []; D.plans = D.plans || [];
+if (!D.tractors.length && !D.implements.length && !D.fields.length && !D.jobs.length) {
+  D.tractors = [{id:uid(),name:'Fendt 724'},{id:uid(),name:'John Deere 6R'}];
+  D.implements = [{id:uid(),name:'Amazone UX 5200',type:'spritze'},{id:uid(),name:'Rauch Axis',type:'duenger'},{id:uid(),name:'Horsch Pronto 6',type:'saat'},{id:uid(),name:'Lemken Karat',type:'boden'}];
+}
+function save(){ track(); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e) { toast('Speichern fehlgeschlagen!'); } syncSoon(); }
+
+/* ---------- Abgleich zwischen Geräten ----------
+   Jeder Eintrag (Fläche, Traktor, Gerät, Mitarbeiter, Auftrag, Arbeit) wird einzeln abgeglichen.
+   Geänderte Einträge bekommen einen Zeitstempel u; bei Konflikten gewinnt die neuere Änderung.
+   Die laufende Arbeit bleibt auf dem Gerät, bis sie beendet ist. */
+const SKEY = 'ackerbuch.sync', COLS = ['fields','tractors','implements','staff','plans','jobs'];
+let S = {url:'', key:'', farm:'', h:{}, dirty:{}, last:'1970-01-01T00:00:00Z', at:null, err:null};
+try { Object.assign(S, JSON.parse(localStorage.getItem(SKEY)) || {}); } catch(e) {}
+const saveS = () => { try { localStorage.setItem(SKEY, JSON.stringify(S)); } catch(e) {} };
+const hash = str => { let h1 = 0xdeadbeef, h2 = 0x41c6ce57; for (let i = 0; i < str.length; i++) { const c = str.charCodeAt(i); h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677); } h1 = Math.imul(h1 ^ (h1>>>16), 2246822507) ^ Math.imul(h2 ^ (h2>>>13), 3266489909); h2 = Math.imul(h2 ^ (h2>>>16), 2246822507) ^ Math.imul(h1 ^ (h1>>>13), 3266489909); return (h2>>>0).toString(36) + (h1>>>0).toString(36); };
+let applying = false;
+function track(){
+  const seen = {}, now = Date.now();
+  for (const col of COLS) for (const r of D[col] || []) {
+    const k = col + ':' + r.id; seen[k] = 1;
+    const {u, ...rest} = r, h = hash(JSON.stringify(rest));
+    if (S.h[k] !== h) { S.h[k] = h; if (!applying) { r.u = now; S.dirty[k] = now; } }
+  }
+  for (const k in S.h) if (!seen[k]) { delete S.h[k]; if (!applying) S.dirty[k] = now; }
+  saveS();
+}
+const syncOn = () => !!(S.url && S.key && S.farm);
+async function rpc(fn, body){
+  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
+  let r;
+  try { r = await fetch(S.url.replace(/\/+$/,'') + '/rest/v1/rpc/' + fn, {method:'POST', signal:ac.signal, headers:{'apikey':S.key, 'Authorization':'Bearer '+S.key, 'Content-Type':'application/json'}, body:JSON.stringify(body)}); }
+  catch(e) { throw new Error(e.name === 'AbortError' ? 'Zeitüberschreitung – schlechter Empfang?' : 'Keine Verbindung zum Server'); }
+  finally { clearTimeout(to); }
+  if (!r.ok) throw new Error('Server ' + r.status + ': ' + (await r.text()).slice(0,200));
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+let syncing = null, syncAgain = false, syncTimer = null;
+function syncSoon(){ if (!syncOn() || applying) return; clearTimeout(syncTimer); syncTimer = setTimeout(sync, 2500); }
+async function sync(){
+  if (!syncOn()) return;
+  if (syncing) { syncAgain = true; return syncing; }
+  syncing = doSync();
+  await syncing; syncing = null;
+  if (syncAgain) { syncAgain = false; return sync(); }
+}
+async function doSync(){
+  syncBadge('Abgleich…');
+  try {
+    // 1. eigene Änderungen hochladen
+    const snap = Object.assign({}, S.dirty), keys = Object.keys(snap);
+    for (let i = 0; i < keys.length; i += 200) {
+      const rows = keys.slice(i, i+200).map(k => { const [col, id] = k.split(/:(.*)/s); const r = (D[col]||[]).find(x => x.id === id);
+        return {id:k, kind:col, data:r || null, deleted:!r, u:r ? r.u : snap[k]}; });
+      await rpc('ab_push', {p_farm:S.farm, p_rows:rows});
+    }
+    keys.forEach(k => { if (S.dirty[k] === snap[k]) delete S.dirty[k]; });
+    // 2. Änderungen der anderen Geräte holen
+    let changed = 0;
+    for (;;) {
+      const rows = await rpc('ab_pull', {p_farm:S.farm, p_since:S.last}) || [];
+      applying = true;
+      for (const row of rows) {
+        const [col, id] = row.id.split(/:(.*)/s); if (!COLS.includes(col)) continue;
+        const arr = D[col], i = arr.findIndex(x => x.id === id), loc = arr[i];
+        if (S.dirty[row.id] && loc && (loc.u||0) > (row.u||0)) continue;   // eigene neuere Änderung gewinnt
+        if (row.deleted) { if (i >= 0) { arr.splice(i,1); changed++; } }
+        else if (!loc || JSON.stringify(loc) !== JSON.stringify(row.data)) { if (i >= 0) arr[i] = row.data; else arr.push(row.data); changed++; }
+        delete S.dirty[row.id];
+        if (row.updated_at > S.last) S.last = row.updated_at;
+      }
+      track(); applying = false;
+      if (rows.length < 2000) break;
+    }
+    try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e) {}
+    S.at = Date.now(); S.err = null; saveS();
+    if (changed) { if (!typing()) render(); drawFields(); updCount(); }
+  } catch(e) { applying = false; S.err = navigator.onLine === false ? 'offline' : String(e.message || e); saveS(); }
+  syncBadge();
+  if (Object.keys(S.dirty).length && !S.err) syncSoon();
+}
+function syncBadge(t){
+  const b = $('#syncbadge'); if (!b) return;
+  b.style.display = syncOn() ? '' : 'none';
+  const n = Object.keys(S.dirty).length;
+  b.textContent = t || (S.err ? (S.err==='offline' ? 'offline' + (n?' · '+n+' offen':'') : 'Abgleich-Fehler') : 'abgeglichen ' + fmtT(S.at));
+  b.style.background = S.err ? 'rgba(192,57,43,.7)' : '';
+}
+setInterval(() => { if (syncOn() && !typing()) sync(); }, 60000);
+window.addEventListener('online', () => sync());
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
+function uid(){ return Math.random().toString(36).slice(2,10) + Date.now().toString(36).slice(-4); }
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const $ = s => document.querySelector(s);
+const byId = (arr,id) => arr.find(x => x.id === id);
+const fmtT = t => t ? new Date(t).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'}) : '–';
+const fmtD = t => new Date(t).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit',year:'numeric'});
+const fmtDur = s => { s = Math.round(s/60); return s < 60 ? s + ' min' : Math.floor(s/60) + ' h ' + String(s%60).padStart(2,'0') + ' min'; };
+const num = v => { const n = parseFloat(String(v ?? '').replace(',','.')); return isFinite(n) ? n : null; };
+const de = (n,d=2) => n == null || n === '' ? '' : Number(n).toLocaleString('de-DE',{maximumFractionDigits:d});
+const deIn = n => n == null ? '' : String(n).replace('.',',');
+const hasProd = p => !!(p && (p.product || p.amount != null));
+const typeOf = J => TYPES[byId(D.implements, J?.implementId)?.type] || TYPES.sonst;
+const fname = id => byId(D.fields,id)?.name || 'gelöschte Fläche';
+const sname = id => byId(D.staff,id)?.name || '';
+
+/* ---------- Geometrie ---------- */
+function inPoly(lat,lng,pts){
+  let ins = false;
+  for (let i=0,j=pts.length-1;i<pts.length;j=i++){
+    const [yi,xi]=pts[i],[yj,xj]=pts[j];
+    if (((yi>lat)!==(yj>lat)) && (lng < (xj-xi)*(lat-yi)/(yj-yi)+xi)) ins = !ins;
+  }
+  return ins;
+}
+function areaHa(pts){
+  if (pts.length < 3) return 0;
+  const lat0 = pts.reduce((a,p)=>a+p[0],0)/pts.length * Math.PI/180, R = 6378137;
+  const xy = pts.map(p => [p[1]*Math.PI/180*R*Math.cos(lat0), p[0]*Math.PI/180*R]);
+  let a = 0;
+  for (let i=0,j=xy.length-1;i<xy.length;j=i++) a += (xy[j][0]+xy[i][0])*(xy[j][1]-xy[i][1]);
+  return Math.abs(a/2)/10000;
+}
+const fieldAt = (lat,lng) => D.fields.find(f => (f.polys||[f.points]).some(p => inPoly(lat,lng,p)));
+const centroid = f => { const p = f.points; return [p.reduce((a,x)=>a+x[0],0)/p.length, p.reduce((a,x)=>a+x[1],0)/p.length]; };
+
+/* ---------- UI-Grundlagen ---------- */
+function toast(m){ const t=$('#toast'); t.textContent=m; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none',2800); }
+function modal(html, bind){ $('#mbox').innerHTML = html; $('#modal').classList.add('on'); bind && bind($('#mbox')); }
+function closeModal(){ $('#modal').classList.remove('on'); }
+const modalOpen = () => $('#modal').classList.contains('on');
+$('#modal').addEventListener('click', e => { if (e.target.id === 'modal') closeModal(); });
+function ask(text, okLabel, cb, danger){
+  modal(`<h3 style="margin-top:0">${esc(text)}</h3><div class="row" style="margin-top:16px"><button class="btn" data-x>Abbrechen</button><button class="btn ${danger?'r':'p'}" data-ok>${esc(okLabel)}</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => { closeModal(); cb(); };
+  });
+}
+const chips = (id, arr, sel, none) => `<div class="chips" id="${id}">${none?`<button class="chip ${!sel?'on':''}" data-id="">${esc(none)}</button>`:''}${arr.map(x=>`<button class="chip ${x.id===sel?'on':''}" data-id="${x.id}">${esc(x.name)}</button>`).join('')}</div>`;
+function onChip(root, id, cb){ root.querySelector('#'+id).onclick = e => { const b = e.target.closest('[data-id]'); if (b) cb(b.dataset.id || null); }; }
+
+let view = 'arbeit';
+function show(v){
+  view = v;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v===v));
+  document.querySelectorAll('section.view').forEach(s => s.classList.toggle('on', s.id==='v-'+v));
+  if (v==='karte') { initMap(); setTimeout(()=>{ map && map.invalidateSize(); },50); }
+  render();
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+
+/* ---------- GPS ---------- */
+let pos = null, watchId = null, lastFix = null, wakeLock = null;
+const ignored = new Set(); let promptField = null, leaveField = null, promptDraft = null;
+function startGPS(){
+  if (D.settings.sim) { $('#gpsbadge').textContent = 'Simulation'; return; }
+  if (!navigator.geolocation) { $('#gpsbadge').textContent = 'Kein GPS'; return; }
+  if (watchId != null) return;
+  $('#gpsbadge').textContent = 'GPS sucht…';
+  watchId = navigator.geolocation.watchPosition(
+    p => onPos(p.coords.latitude, p.coords.longitude, p.coords.accuracy),
+    err => { $('#gpsbadge').textContent = err.code===1 ? 'GPS verweigert' : 'GPS-Fehler'; },
+    {enableHighAccuracy:true, maximumAge:5000, timeout:30000});
+}
+function stopGPS(){ if (watchId!=null) navigator.geolocation.clearWatch(watchId); watchId=null; }
+async function keepAwake(on){
+  try {
+    if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>wakeLock=null); }
+    if (!on && wakeLock) { await wakeLock.release(); wakeLock=null; }
+  } catch(e) {}
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState==='visible' && D.active) keepAwake(true); });
+const buzz = () => { try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e) {} };
+
+function onPos(lat,lng,acc){
+  const now = Date.now();
+  pos = {lat,lng,acc,t:now};
+  const f = fieldAt(lat,lng), fid = f ? f.id : null;
+  $('#gpsbadge').textContent = (acc ? '±'+Math.round(acc)+' m · ' : '') + (f ? f.name : 'keine Fläche');
+  const A = D.active, prev = lastFix ? lastFix.fieldId : null;
+  if (A && !A.paused) {
+    const e = f && A.entries.find(x => x.fieldId===fid);
+    if (e && prev===fid) { e.secs += Math.min((now-lastFix.t)/1000, 120); e.end = now; save(); }
+    if (e && A.cur !== fid) { A.cur = fid; save(); }
+    // Fläche verlassen -> nach bearbeiteten Hektar fragen
+    if (prev && prev !== fid) {
+      const pe = A.entries.find(x => x.fieldId===prev);
+      if (pe && pe.haDone == null && !pe.leaveAsked) {
+        pe.leaveAsked = true; leaveField = prev; save(); buzz();
+        if (view !== 'arbeit') toast('Fläche verlassen: ' + fname(prev) + ' – Hektar eintragen');
+      }
+      if (promptField === prev) { promptField = null; promptDraft = null; }
+    }
+    // Neue Fläche -> fragen, ob sie zum Auftrag soll
+    if (f && !e && !ignored.has(fid) && promptField !== fid) {
+      promptField = fid; promptDraft = null; buzz();
+      if (view !== 'arbeit') toast('Neue Fläche erkannt: ' + f.name);
+    }
+  }
+  lastFix = {t:now, fieldId: fid};
+  if (myMarker) { ensureMe(); myMarker.setLatLng([lat,lng]); myAcc.setLatLng([lat,lng]).setRadius(acc||5); }
+  if (view==='arbeit' && !typing()) render();
+}
+const typing = () => modalOpen() || !!document.activeElement?.closest?.('#v-arbeit input, #v-arbeit select');
+
+/* ---------- Wetter (Open-Meteo, ohne Anmeldung) ---------- */
+const DIRS = ['N','NO','O','SO','S','SW','W','NW'];
+async function fetchWeather(entry){
+  const f = byId(D.fields, entry.fieldId);
+  const [lat,lng] = pos ? [pos.lat,pos.lng] : f ? centroid(f) : [null,null];
+  if (lat == null) return;
+  entry.weather = {loading:true}; save();
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat.toFixed(3)}&longitude=${lng.toFixed(3)}&current=temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_direction_10m,wind_gusts_10m&wind_speed_unit=ms&timezone=auto`);
+    const c = (await r.json()).current;
+    entry.weather = {t:c.temperature_2m, rh:c.relative_humidity_2m, p:c.precipitation, ws:c.wind_speed_10m, wg:c.wind_gusts_10m, wd:c.wind_direction_10m, at:Date.now()};
+  } catch(e) { entry.weather = {err:true}; }
+  save(); if (!typing()) render();
+}
+function wxText(w){
+  if (!w) return '';
+  if (w.loading) return 'Wetter wird abgerufen…';
+  if (w.err) return 'Wetter nicht abrufbar (kein Netz?)';
+  return `${fmtT(w.at)}: ${de(w.t,1)} °C · Wind ${de(w.ws,1)} m/s aus ${DIRS[Math.round(w.wd/45)%8]} (Böen ${de(w.wg,1)}) · ${de(w.rh,0)} % rel. Feuchte · Niederschlag ${de(w.p,1)} mm`;
+}
+
+/* ---------- Eingabefelder Mittel / BBCH ---------- */
+function prodInputs(T, pre, opt={}){
+  let h = '';
+  if (T.prod) {
+    const prods = [...new Set(D.jobs.flatMap(j=>j.entries.map(e=>e.product)).concat(D.plans.map(p=>p.def?.product)).filter(Boolean))];
+    h += `<div class="row"><div><label>${esc(T.prod)}</label><input id="i-prod" list="dl-prod" value="${esc(pre?.product||'')}"><datalist id="dl-prod">${prods.map(p=>`<option value="${esc(p)}">`).join('')}</datalist></div>
+    <div><label>Menge</label><div class="row" style="gap:6px"><input id="i-amt" inputmode="decimal" style="flex:1 1 80px" value="${esc(deIn(pre?.amount))}">
+    <select id="i-unit" style="flex:1 1 90px">${T.units.map(u=>`<option ${u===(pre?.unit||T.unit)?'selected':''}>${esc(u)}</option>`).join('')}</select></div></div></div>`;
+  }
+  if (opt.bbch && T.bbch) h += `<label>BBCH-Stadium</label><input id="i-bbch" inputmode="numeric" placeholder="z. B. 32" value="${esc(pre?.bbch||'')}">`;
+  if (opt.note) h += `<label>Notiz (optional)</label><input id="i-note" value="${esc(pre?.note||'')}">`;
+  return h;
+}
+function readProd(el){
+  const v = s => el.querySelector(s)?.value;
+  const p = {};
+  if (el.querySelector('#i-prod')) { p.product = v('#i-prod').trim(); p.amount = num(v('#i-amt')); p.unit = v('#i-unit'); }
+  if (el.querySelector('#i-bbch')) p.bbch = v('#i-bbch').trim();
+  if (el.querySelector('#i-note')) p.note = v('#i-note').trim();
+  return p;
+}
+
+/* ---------- Ansicht: Arbeit ---------- */
+let draft = null;
+function renderArbeit(){
+  const el = $('#v-arbeit'), A = D.active;
+  if (!A) return renderStart(el);
+  const T = typeOf(A), plan = A.planId && byId(D.plans, A.planId);
+  const f = pos && fieldAt(pos.lat,pos.lng);
+  const total = A.entries.reduce((a,e)=>a+e.secs,0);
+  const haDone = A.entries.reduce((a,e)=>a+(e.haDone||0),0);
+  let h = `<div class="card live">
+    <div class="mut small">${plan?'Auftrag · ':''}Laufende Arbeit seit ${fmtT(A.start)} ${A.paused?'· <b style="color:var(--acc)">PAUSE</b>':''}</div>
+    <h2>${esc(A.work)}</h2>
+    <div>${[sname(A.staffId), byId(D.tractors,A.tractorId)?.name, byId(D.implements,A.implementId)?.name||'ohne Anbaugerät'].filter(Boolean).map(esc).join(' · ')}</div>
+    <div class="here"><span class="dot ${f?'in':''}"></span>${f ? 'Auf: '+esc(f.name) : (pos ? 'Außerhalb einer Fläche' : 'Warte auf Position…')}</div>
+    <div class="row small mut"><div>Gesamt: <b style="color:#fff">${fmtDur((Date.now()-A.start)/1000)}</b></div><div>Auf Flächen: <b style="color:#fff">${fmtDur(total)}</b></div><div>Bearbeitet: <b style="color:#fff">${de(haDone)} ha</b></div></div>
+    ${T.prod?`<div class="row sub"><div style="flex:3 1 180px"><div class="small mut">${esc(T.prod)} – wird bei jeder Fläche vorgeschlagen</div><b style="font-size:19px">${hasProd(A.def)?esc(A.def.product||'–')+(A.def.amount!=null?' · '+de(A.def.amount)+' '+esc(A.def.unit):''):'Noch nicht festgelegt'}</b></div>
+      <button class="btn y" style="flex:0 0 auto" id="a-def">${hasProd(A.def)?'Ändern':'Festlegen'}</button></div>`:''}
+  </div>`;
+
+  if (leaveField) {
+    const lf = byId(D.fields, leaveField), le = A.entries.find(e=>e.fieldId===leaveField);
+    if (le && le.haDone == null) h += `<div class="card prompt leave"><h3 style="margin-top:0">„${esc(lf?.name)}“ verlassen</h3>
+      <div>Wie viel Hektar hast du bearbeitet?${lf?.ha?` <span class="mut small">(Fläche: ${de(lf.ha)} ha)</span>`:''}</div>
+      <div class="row" style="margin-top:10px;align-items:flex-end"><div><label>Bearbeitet (ha)</label><input id="l-ha" inputmode="decimal" value="${esc(deIn(lf?.ha))}"></div></div>
+      <div class="row" style="margin-top:14px"><button class="btn" id="l-no">Später</button><button class="btn p" id="l-ok">Abhaken</button></div></div>`;
+    else leaveField = null;
+  }
+  if (promptField && !A.entries.find(e=>e.fieldId===promptField)) {
+    const pf = byId(D.fields,promptField);
+    const planned = !A.plannedIds || A.plannedIds.includes(promptField);
+    const pre = Object.assign({}, A.def || A.entries[A.entries.length-1] || {}, {bbch:'', note:''}, promptDraft || {});
+    h += `<div class="card prompt" id="p-card"><h3 style="margin-top:0">Du bist auf „${esc(pf.name)}“ ${pf.ha?'('+de(pf.ha)+' ha)':''}</h3>
+      <div>Fläche zum Auftrag hinzufügen?${planned?'':' <span class="tag y">nicht im Auftrag geplant</span>'}</div>
+      ${prodInputs(T, pre, {bbch:true, note:true})}
+      ${T.wx?'<p class="small mut">Uhrzeit und Wetter werden beim Hinzufügen automatisch gespeichert.</p>':''}
+      <div class="row" style="margin-top:14px"><button class="btn" id="p-no">Nein</button><button class="btn y" id="p-yes">Hinzufügen</button></div></div>`;
+  }
+  h += `<div class="row" style="margin-bottom:12px">
+    <button class="btn" id="a-add">+ Fläche manuell</button>
+    <button class="btn" id="a-pause">${A.paused?'Weiter':'Pause'}</button>
+    <button class="btn r" id="a-end">Arbeit beenden</button></div>`;
+
+  if (A.plannedIds) {
+    const open = A.plannedIds.filter(id => !A.entries.some(e=>e.fieldId===id && e.haDone!=null));
+    h += `<h3>Geplante Flächen <span class="tag ${open.length?'o':''}">${A.plannedIds.length-open.length} von ${A.plannedIds.length} erledigt</span></h3><div class="card list">` +
+      A.plannedIds.map(id => { const fl = byId(D.fields,id), e = A.entries.find(x=>x.fieldId===id);
+        const st = !e ? '<span class="tag o">offen</span>' : e.haDone!=null ? `<span class="tag">✓ ${de(e.haDone)} ha</span>` : '<span class="tag y">in Arbeit</span>';
+        return `<div class="it"><div class="t"><b>${esc(fl?.name||'gelöscht')}</b><small>${fl?de(fl.ha)+' ha':''} ${esc(fl?.crop||'')}</small></div>${st}${!e&&fl?`<button class="btn sm" data-addp="${id}">Hinzufügen</button>`:''}</div>`; }).join('') + `</div>`;
+  }
+  h += `<h3>Bearbeitete Flächen</h3>`;
+  if (!A.entries.length) h += `<div class="card mut">Noch keine Fläche. Fahr auf eine hinterlegte Fläche – die App fragt dann – oder füge eine manuell hinzu.</div>`;
+  A.entries.slice().reverse().forEach(e => h += entryCard(e, A));
+  el.innerHTML = h;
+
+  const g = id => el.querySelector(id);
+  const pc = g('#p-card'); if (pc) pc.oninput = pc.onchange = () => promptDraft = readProd(pc);
+  if (g('#p-no')) g('#p-no').onclick = () => { ignored.add(promptField); promptField=null; promptDraft=null; render(); };
+  if (g('#p-yes')) g('#p-yes').onclick = () => { addEntry(promptField, readProd(pc)); promptField=null; promptDraft=null; render(); };
+  if (g('#l-no')) g('#l-no').onclick = () => { leaveField=null; render(); };
+  if (g('#l-ok')) g('#l-ok').onclick = () => { setDone(leaveField, num(g('#l-ha').value)); leaveField=null; render(); };
+  if (g('#a-def')) g('#a-def').onclick = defDialog;
+  g('#a-add').onclick = () => pickField(fid => entryDialog(fid));
+  g('#a-pause').onclick = () => { A.paused = !A.paused; lastFix=null; save(); render(); };
+  g('#a-end').onclick = endDialog;
+  el.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => entryDialog(b.dataset.edit));
+  el.querySelectorAll('[data-done]').forEach(b => b.onclick = () => doneDialog(b.dataset.done));
+  el.querySelectorAll('[data-addp]').forEach(b => b.onclick = () => entryDialog(b.dataset.addp));
+}
+function entryCard(e, J, inModal){
+  const fl = byId(D.fields,e.fieldId);
+  const tot = e.amount!=null && (e.unit||'').endsWith('/ha') ? e.amount*(e.haDone ?? fl?.ha ?? 0) : null;
+  return `<div class="${inModal?'it':'card ent '+(e.haDone!=null?'done':J.cur===e.fieldId?'cur':'')}"><div class="t" style="flex:1">
+    <div class="row" style="align-items:center;gap:6px"><b style="font-size:19px;flex:0 1 auto">${esc(fl?.name||'gelöscht')}</b>${e.haDone!=null?`<span class="tag" style="flex:none">✓ ${de(e.haDone)} ha bearbeitet</span>`:`<span class="tag o" style="flex:none">${fl?de(fl.ha)+' ha · ':''}offen</span>`}</div>
+    <div class="small mut">ab ${fmtT(e.start)} · ${fmtDur(e.secs)} auf der Fläche${e.bbch?' · BBCH '+esc(e.bbch):''}</div>
+    ${hasProd(e)?`<div>${esc(e.product||'')} ${e.amount!=null?'· <b>'+de(e.amount)+' '+esc(e.unit)+'</b>':''}${tot?' <span class="mut small">= '+de(tot,1)+' '+esc(e.unit.replace('/ha',''))+' gesamt</span>':''}</div>`:''}
+    ${e.weather?`<div class="wx">${esc(wxText(e.weather))}</div>`:''}${e.note?`<div class="small">${esc(e.note)}</div>`:''}
+    ${inModal?'':`<div class="row" style="margin-top:10px">${e.haDone==null?`<button class="btn p sm" data-done="${e.fieldId}">Fertig melden</button>`:''}<button class="btn sm" data-edit="${e.fieldId}">Ändern</button></div>`}
+  </div>${inModal?`<button class="btn sm" data-e="${e.fieldId}">Ändern</button>`:''}</div>`;
+}
+function addEntry(fid, p, J){
+  J = J || D.active; if (!J || J.entries.find(e=>e.fieldId===fid)) return;
+  const now = J === D.active ? Date.now() : J.start;
+  const e = Object.assign({fieldId:fid, start:now, end:now, secs:0}, p);
+  J.entries.push(e);
+  if (J === D.active) { J.cur = fid; ignored.delete(fid); if (typeOf(J).wx) fetchWeather(e); }
+  save(); toast('Fläche hinzugefügt: ' + fname(fid));
+  return e;
+}
+function setDone(fid, ha, J){
+  J = J || D.active; const e = J && J.entries.find(x=>x.fieldId===fid); if (!e) return;
+  e.haDone = ha; e.leaveAsked = true; save();
+  toast('Abgehakt: ' + fname(fid) + (ha!=null?' – ' + de(ha) + ' ha':''));
+}
+function doneDialog(fid, J){
+  const fl = byId(D.fields,fid), e = (J||D.active).entries.find(x=>x.fieldId===fid);
+  modal(`<h3 style="margin-top:0">${esc(fl?.name||'Fläche')} fertig</h3><label>Bearbeitet (ha)</label><input id="d-ha" inputmode="decimal" value="${esc(deIn(e.haDone ?? fl?.ha))}">
+    <div class="row" style="margin-top:16px"><button class="btn" data-x>Abbrechen</button><button class="btn p" data-ok>Abhaken</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => { setDone(fid, num(b.querySelector('#d-ha').value), J); closeModal(); render(); };
+  });
+}
+function defDialog(){
+  const A = D.active, T = typeOf(A);
+  modal(`<h3 style="margin-top:0">${esc(T.prod||'Mittel')} für diese Arbeit</h3>${prodInputs(T, A.def)}
+    <p class="small mut">Wird ab jetzt bei jeder neuen Fläche vorgeschlagen.</p>
+    ${A.entries.length?`<label class="chk"><input type="checkbox" id="i-all"> Auch für die ${A.entries.length} bisherigen Flächen übernehmen</label>`:''}
+    <div class="row" style="margin-top:16px"><button class="btn" data-x>Abbrechen</button><button class="btn p" data-ok>Übernehmen</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => {
+      const p = readProd(b);
+      A.def = hasProd(p) ? p : null;
+      if (A.def && b.querySelector('#i-all')?.checked) A.entries.forEach(e => Object.assign(e, A.def));
+      save(); closeModal(); render();
+    };
+  });
+}
+function entryDialog(fid, job){
+  const J = job || D.active, e = J.entries.find(x=>x.fieldId===fid), fl = byId(D.fields,fid), T = typeOf(J);
+  const pre = e || Object.assign({}, J.def || J.entries[J.entries.length-1] || {}, {bbch:'', note:''});
+  modal(`<h3 style="margin-top:0">${esc(fl?.name||'Fläche')} ${fl?.ha?'· '+de(fl.ha)+' ha':''}</h3>${prodInputs(T, pre, {bbch:true, note:true})}
+    ${e?`<div class="row"><div><label>Bearbeitet (ha)</label><input id="i-ha" inputmode="decimal" value="${esc(deIn(e.haDone))}" placeholder="noch offen"></div>
+    <div><label>Zeit auf der Fläche (min)</label><input id="i-min" inputmode="numeric" value="${Math.round(e.secs/60)}"></div></div>
+    ${T.wx?`<div class="wx" style="margin-top:10px">${esc(wxText(e.weather)||'Kein Wetter gespeichert')}</div>${job?'':'<button class="btn sm" style="margin-top:8px" data-wx>Wetter jetzt abrufen</button>'}`:''}`:''}
+    <div class="row" style="margin-top:16px">${e?'<button class="btn r" data-del>Entfernen</button>':''}<button class="btn" data-x>Abbrechen</button><button class="btn p" data-ok>${e?'Speichern':'Hinzufügen'}</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => {
+      const p = readProd(b);
+      if (e) { Object.assign(e,p); const m=num(b.querySelector('#i-min').value); if (m!=null) e.secs=m*60; e.haDone = num(b.querySelector('#i-ha').value); save(); }
+      else addEntry(fid, p, J);
+      closeModal(); render(); if (job) openJob(job.id);
+    };
+    if (b.querySelector('[data-wx]')) b.querySelector('[data-wx]').onclick = () => { fetchWeather(e); closeModal(); };
+    if (e) b.querySelector('[data-del]').onclick = () => { J.entries.splice(J.entries.indexOf(e),1); save(); closeModal(); render(); if (job) openJob(job.id); };
+  });
+}
+function pickField(cb){
+  if (!D.fields.length) return toast('Noch keine Flächen angelegt – unter „Karte“ zeichnen.');
+  const here = pos && fieldAt(pos.lat,pos.lng);
+  modal(`<h3 style="margin-top:0">Fläche wählen</h3><input id="fs" placeholder="Suchen…"><div class="list" id="fl" style="margin-top:8px"></div><button class="btn" style="margin-top:12px;width:100%" data-x>Abbrechen</button>`, b => {
+    const draw = q => b.querySelector('#fl').innerHTML = D.fields.filter(f=>f.name.toLowerCase().includes(q.toLowerCase()))
+      .sort((a,c)=> (c===here)-(a===here) || a.name.localeCompare(c.name))
+      .map(f=>`<div class="it"><div class="t"><b>${esc(f.name)}</b><small>${de(f.ha)} ha ${esc(f.crop||'')} ${f===here?'· hier':''}</small></div><button class="btn p sm" data-f="${f.id}">Wählen</button></div>`).join('');
+    draw('');
+    b.querySelector('#fs').oninput = e => draw(e.target.value);
+    b.querySelector('#fl').onclick = e => { const id = e.target.dataset.f; if (id) { closeModal(); cb(id); } };
+    b.querySelector('[data-x]').onclick = closeModal;
+  });
+}
+
+/* Start ohne Auftrag */
+function lastDef(implId){ const lj = D.jobs.slice().reverse().find(j => j.implementId===implId && hasProd(j.def)); return lj ? Object.assign({}, lj.def) : null; }
+function renderStart(el){
+  draft = draft || {tractorId: D.tractors[0]?.id, implementId: null, work: '', staffId: D.settings.lastStaff || null};
+  const im = byId(D.implements, draft.implementId), T = im ? TYPES[im.type] : null;
+  if (!draft.work && T) draft.work = T.work;
+  const open = D.plans.filter(p => p.status !== 'erledigt');
+  el.innerHTML = `${open.length?`<h2>Geplante Aufträge</h2>${open.map(planCard).join('')}<h3>Oder freie Arbeit starten</h3>`:'<h2>Arbeit starten</h2>'}
+   <div class="card">
+   <label style="margin-top:0">Wer fährt?</label>${D.staff.length?chips('c-st', D.staff, draft.staffId):'<div class="mut small">Mitarbeiter unter „Betrieb“ anlegen (optional).</div>'}
+   <label>Traktor</label>${D.tractors.length?chips('c-tr', D.tractors, draft.tractorId):'<span class="mut">Unter „Betrieb“ anlegen</span>'}
+   <label>Betriebsstunden Traktor (Beginn)</label><input id="s-h" inputmode="decimal" placeholder="z. B. 4521,5" value="${esc(deIn(draft.hStart ?? byId(D.tractors,draft.tractorId)?.hours))}">
+   <label>Anbaugerät</label>${chips('c-im', D.implements, draft.implementId, 'ohne')}
+   <label>Arbeit</label><input id="s-work" list="dl-work" value="${esc(draft.work)}" placeholder="z. B. Pflanzenschutz, Grubbern…"><datalist id="dl-work">${[...new Set(Object.values(TYPES).map(t=>t.work).concat(WORKS))].map(w=>`<option value="${esc(w)}">`).join('')}</datalist>
+   ${T&&T.prod?`<div class="sep"></div><div id="s-prod">${prodInputs(T, draft.def)}</div>
+   <p class="small mut">Wird bei jeder Fläche vorgeschlagen – du bestätigst und kannst pro Feld ändern.</p>`:''}
+   </div>
+   <button class="btn p big" id="s-go">Arbeit starten</button>
+   ${D.settings.sim?'<p class="small mut">Simulation aktiv: Position durch Tippen auf die Karte setzen.</p>':''}
+   ${!D.fields.length?'<div class="card" style="margin-top:16px"><b>Tipp:</b> Leg zuerst deine Flächen an (Reiter „Karte“ → „Fläche zeichnen“), damit die App erkennt, wo du bist.</div>':''}`;
+  bindPlanCards(el);
+  if (el.querySelector('#c-st')) onChip(el, 'c-st', id => { draft.staffId = id; render(); });
+  if (el.querySelector('#c-tr')) onChip(el, 'c-tr', id => { draft.tractorId = id; draft.hStart = null; render(); });
+  onChip(el, 'c-im', id => { draft.implementId = id; const i=byId(D.implements,id); draft.work = i?TYPES[i.type].work:''; draft.def = lastDef(id); render(); });
+  el.querySelector('#s-work').oninput = e => draft.work = e.target.value;
+  el.querySelector('#s-h').oninput = e => draft.hStart = num(e.target.value);
+  const sp = el.querySelector('#s-prod');
+  if (sp) sp.oninput = sp.onchange = () => draft.def = readProd(sp);
+  el.querySelector('#s-go').onclick = () => {
+    if (!draft.tractorId) return toast('Bitte einen Traktor wählen.');
+    const def = sp ? readProd(sp) : null;
+    beginJob({tractorId:draft.tractorId, implementId:draft.implementId, staffId:draft.staffId, hStart:num(el.querySelector('#s-h').value), work:draft.work.trim()||'Arbeit', def: hasProd(def)?def:null});
+    draft = null;
+  };
+}
+function beginJob(o){
+  if (D.active) return toast('Es läuft schon eine Arbeit.');
+  D.active = Object.assign({id:uid(), start:Date.now(), entries:[], paused:false, cur:null}, o);
+  if (o.staffId) D.settings.lastStaff = o.staffId;
+  ignored.clear(); promptField=null; leaveField=null; promptDraft=null; lastFix=null;
+  save(); startGPS(); keepAwake(true);
+  show('arbeit');
+  if (pos) onPos(pos.lat,pos.lng,pos.acc);
+}
+function endDialog(){
+  const A = D.active, tr = byId(D.tractors, A.tractorId);
+  const missing = A.entries.filter(e => e.haDone == null).length;
+  modal(`<h3 style="margin-top:0">Arbeit beenden</h3>
+    ${missing?`<div class="card prompt" style="padding:12px">${missing} Fläche${missing>1?'n':''} noch ohne Hektar-Angabe. Du kannst sie auch später im Verlauf ergänzen.</div>`:''}
+    <label>Betriebsstunden ${esc(tr?.name||'Traktor')} (Ende)</label><input id="e-h" inputmode="decimal" value="${esc(deIn(A.hStart))}">
+    ${A.hStart!=null?`<div class="small mut">Beginn: ${de(A.hStart,1)} h</div>`:''}
+    <div class="row" style="margin-top:16px"><button class="btn" data-x>Weiterarbeiten</button><button class="btn r" data-ok>Beenden &amp; speichern</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => { closeModal(); endJob(num(b.querySelector('#e-h').value)); };
+  });
+}
+function endJob(hEnd){
+  const A = D.active; A.end = Date.now(); A.hEnd = hEnd;
+  const tr = byId(D.tractors, A.tractorId); if (tr && hEnd != null) tr.hours = hEnd;
+  const plan = A.planId && byId(D.plans, A.planId);
+  if (plan) { plan.status = 'erledigt'; plan.jobId = A.id; plan.done = A.end; }
+  D.jobs.push(A); D.active = null; save(); keepAwake(false);
+  promptField = leaveField = null;
+  toast('Gespeichert: ' + A.entries.length + ' Flächen');
+  show('verlauf'); openJob(A.id);
+}
+const sumHa = j => j.entries.reduce((a,e)=>a+(e.haDone ?? byId(D.fields,e.fieldId)?.ha ?? 0),0);
+
+/* ---------- Aufträge (Planung) ---------- */
+function planCard(p){
+  const T = TYPES[byId(D.implements,p.implementId)?.type] || TYPES.sonst;
+  const ha = p.fieldIds.reduce((a,id)=>a+(byId(D.fields,id)?.ha||0),0);
+  const run = D.active && D.active.planId === p.id;
+  return `<div class="card"><div class="row" style="align-items:flex-start"><div style="flex:3 1 220px">
+    <div class="small mut">${p.date?'geplant für '+new Date(p.date+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}):'ohne Termin'}${p.status==='erledigt'?' · erledigt '+new Date(p.done).toLocaleDateString('de-DE'):''}</div>
+    <b style="font-size:20px">${esc(p.name || p.work)}</b>
+    <div class="small">${esc(p.work)} · ${esc(byId(D.implements,p.implementId)?.name||'ohne Gerät')}${p.tractorId?' · '+esc(byId(D.tractors,p.tractorId)?.name||''):''}</div>
+    ${hasProd(p.def)?`<div><b>${esc(p.def.product||'')}</b> ${p.def.amount!=null?de(p.def.amount)+' '+esc(p.def.unit):''}</div>`:''}
+    <div class="small mut">${p.fieldIds.length} Flächen · ${de(ha)} ha: ${p.fieldIds.map(id=>esc(fname(id))).join(', ')}</div>
+    ${p.note?`<div class="small">${esc(p.note)}</div>`:''}</div>
+    <div class="row" style="flex:1 1 160px">${p.status==='erledigt'?`<button class="btn sm" data-pj="${p.jobId}">Ansehen</button>`:run?'<span class="tag y">läuft gerade</span>':`${p.status==='läuft'?'<span class="tag y" style="flex:1 1 100%">wird auf einem anderen Gerät bearbeitet</span>':''}<button class="btn p" data-ps="${p.id}">Auftrag starten</button><button class="btn sm" data-pe="${p.id}">Bearbeiten</button>`}</div></div></div>`;
+}
+function bindPlanCards(el){
+  el.querySelectorAll('[data-ps]').forEach(b => b.onclick = () => startPlanDialog(b.dataset.ps));
+  el.querySelectorAll('[data-pe]').forEach(b => b.onclick = () => planDialog(b.dataset.pe));
+  el.querySelectorAll('[data-pj]').forEach(b => b.onclick = () => openJob(b.dataset.pj));
+}
+function renderAuftraege(){
+  const el = $('#v-auftraege');
+  const open = D.plans.filter(p => p.status !== 'erledigt').sort((a,b)=>(a.date||'9').localeCompare(b.date||'9'));
+  const done = D.plans.filter(p => p.status === 'erledigt').reverse().slice(0,20);
+  el.innerHTML = `<h2>Aufträge</h2>
+    <p class="mut">Am Computer vorbereiten, draußen nur noch starten: Arbeit, Gerät, Mittel mit Dosierung und Flächen festlegen.</p>
+    <button class="btn p big" id="pl-new" style="margin-bottom:16px">+ Neuer Auftrag</button>
+    ${open.map(planCard).join('') || '<div class="card mut">Keine offenen Aufträge.</div>'}
+    ${done.length?`<h3>Erledigt</h3>${done.map(planCard).join('')}`:''}`;
+  el.querySelector('#pl-new').onclick = () => planDialog(null);
+  bindPlanCards(el);
+}
+function planDialog(id){
+  const p = id ? byId(D.plans,id) : {work:'', implementId: D.implements[0]?.id || null, tractorId:null, def:null, fieldIds:[], note:'', date:'', name:''};
+  const st = {implementId:p.implementId, fieldIds:new Set(p.fieldIds)};
+  const draw = b => {
+    const T = TYPES[byId(D.implements,st.implementId)?.type] || TYPES.sonst;
+    const prodBox = b.querySelector('#pl-prod'); const keep = prodBox.innerHTML ? readProd(prodBox) : p.def;
+    prodBox.innerHTML = T.prod ? prodInputs(T, keep) : '<div class="small mut">Dieses Gerät braucht kein Mittel.</div>';
+    const q = (b.querySelector('#pl-q').value||'').toLowerCase();
+    b.querySelector('#pl-f').innerHTML = D.fields.slice().sort((a,c)=>a.name.localeCompare(c.name)).filter(f=>f.name.toLowerCase().includes(q)||(f.crop||'').toLowerCase().includes(q))
+      .map(f=>`<label class="chk"><input type="checkbox" value="${f.id}" ${st.fieldIds.has(f.id)?'checked':''}><span style="flex:1">${esc(f.name)}</span><span class="small mut">${de(f.ha)} ha ${esc(f.crop||'')}</span></label>`).join('') || '<p class="mut">Keine Flächen gefunden.</p>';
+    const ha = [...st.fieldIds].reduce((a,i)=>a+(byId(D.fields,i)?.ha||0),0);
+    b.querySelector('#pl-sum').textContent = `${st.fieldIds.size} Flächen ausgewählt · ${de(ha)} ha`;
+  };
+  modal(`<h3 style="margin-top:0">${id?'Auftrag bearbeiten':'Neuer Auftrag'}</h3>
+    <div class="row"><div><label>Bezeichnung (optional)</label><input id="pl-name" value="${esc(p.name||'')}" placeholder="z. B. Fungizid Weizen T2"></div><div><label>Geplant für</label><input id="pl-date" type="date" value="${esc(p.date||'')}"></div></div>
+    <label>Anbaugerät</label><select id="pl-im"><option value="">ohne</option>${D.implements.map(i=>`<option value="${i.id}" ${i.id===st.implementId?'selected':''}>${esc(i.name)} (${esc(TYPES[i.type]?.name||'')})</option>`).join('')}</select>
+    <div class="row"><div><label>Arbeit</label><input id="pl-work" list="dl-work2" value="${esc(p.work)}"><datalist id="dl-work2">${[...new Set(Object.values(TYPES).map(t=>t.work).concat(WORKS))].map(w=>`<option value="${esc(w)}">`).join('')}</datalist></div>
+    <div><label>Traktor (optional)</label><select id="pl-tr"><option value="">beim Start wählen</option>${D.tractors.map(t=>`<option value="${t.id}" ${t.id===p.tractorId?'selected':''}>${esc(t.name)}</option>`).join('')}</select></div></div>
+    <div id="pl-prod"></div>
+    <label>Flächen</label><input id="pl-q" placeholder="Flächen suchen (Name oder Kultur)…">
+    <div class="fsel" id="pl-f"></div><div class="small" style="margin-top:6px"><b id="pl-sum"></b></div>
+    <label>Hinweis für den Fahrer (optional)</label><input id="pl-note" value="${esc(p.note||'')}">
+    <div class="row" style="margin-top:16px">${id?'<button class="btn r" data-del>Löschen</button>':''}<button class="btn" data-x>Abbrechen</button><button class="btn p" data-ok>Speichern</button></div>`, b => {
+    const workIn = b.querySelector('#pl-work');
+    if (!p.work) { const i = byId(D.implements, st.implementId); workIn.value = i ? TYPES[i.type].work : ''; }
+    draw(b);
+    b.querySelector('#pl-im').onchange = e => { st.implementId = e.target.value || null; const i = byId(D.implements, st.implementId); workIn.value = i ? TYPES[i.type].work : workIn.value; b.querySelector('#pl-prod').innerHTML=''; draw(b); };
+    b.querySelector('#pl-q').oninput = () => draw(b);
+    b.querySelector('#pl-f').onchange = e => { if (e.target.checked) st.fieldIds.add(e.target.value); else st.fieldIds.delete(e.target.value); draw(b); };
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => {
+      if (!st.fieldIds.size) return toast('Bitte mindestens eine Fläche wählen.');
+      const def = readProd(b.querySelector('#pl-prod'));
+      Object.assign(p, {name:b.querySelector('#pl-name').value.trim(), date:b.querySelector('#pl-date').value, implementId:st.implementId, tractorId:b.querySelector('#pl-tr').value||null,
+        work:workIn.value.trim()||'Arbeit', def:hasProd(def)?def:null, fieldIds:[...st.fieldIds], note:b.querySelector('#pl-note').value.trim()});
+      if (!id) { p.id = uid(); p.status = 'offen'; p.created = Date.now(); D.plans.push(p); }
+      save(); closeModal(); render(); updCount(); toast('Auftrag gespeichert');
+    };
+    if (id) b.querySelector('[data-del]').onclick = () => ask('Auftrag löschen?','Löschen', () => { D.plans = D.plans.filter(x=>x!==p); save(); render(); updCount(); }, true);
+  });
+}
+function startPlanDialog(id){
+  if (D.active) return toast('Erst die laufende Arbeit beenden.');
+  const p = byId(D.plans,id);
+  const st = {staffId: D.settings.lastStaff || null, tractorId: p.tractorId || D.tractors[0]?.id};
+  const draw = b => {
+    b.querySelector('#sp-st').innerHTML = D.staff.length ? chips('c-st2', D.staff, st.staffId) : '<div class="mut small">Mitarbeiter unter „Betrieb“ anlegen (optional).</div>';
+    b.querySelector('#sp-tr').innerHTML = chips('c-tr2', D.tractors, st.tractorId);
+    b.querySelector('#sp-h').value = deIn(byId(D.tractors, st.tractorId)?.hours);
+    if (D.staff.length) onChip(b, 'c-st2', v => { st.staffId = v; draw(b); });
+    onChip(b, 'c-tr2', v => { st.tractorId = v; draw(b); });
+  };
+  modal(`<h3 style="margin-top:0">${esc(p.name||p.work)} starten</h3>
+    <div class="small mut">${esc(p.work)} · ${esc(byId(D.implements,p.implementId)?.name||'ohne Gerät')} · ${p.fieldIds.length} Flächen${hasProd(p.def)?' · '+esc(p.def.product)+' '+de(p.def.amount)+' '+esc(p.def.unit||''):''}</div>
+    ${p.note?`<div class="card prompt" style="padding:12px;margin-top:10px">${esc(p.note)}</div>`:''}
+    <label>Wer bearbeitet den Auftrag?</label><div id="sp-st"></div>
+    <label>Traktor</label><div id="sp-tr"></div>
+    <label>Betriebsstunden Traktor (Beginn)</label><input id="sp-h" inputmode="decimal">
+    <div class="row" style="margin-top:16px"><button class="btn" data-x>Abbrechen</button><button class="btn p" data-ok>Los geht's</button></div>`, b => {
+    draw(b);
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => {
+      if (!st.tractorId) return toast('Bitte einen Traktor wählen.');
+      closeModal(); p.status = 'läuft';
+      beginJob({planId:p.id, plannedIds:p.fieldIds.slice(), tractorId:st.tractorId, implementId:p.implementId, staffId:st.staffId, hStart:num(b.querySelector('#sp-h').value), work:p.work, def:p.def?Object.assign({},p.def):null});
+    };
+  });
+}
+function updCount(){
+  const n = D.plans.filter(p=>p.status!=='erledigt').length, b = document.querySelector('nav [data-v=auftraege]');
+  b.querySelector('.cnt')?.remove(); if (n) b.insertAdjacentHTML('beforeend', `<span class="cnt">${n}</span>`);
+}
+
+/* ---------- Karte ---------- */
+let map = null, fLayer, myMarker, myAcc, sat, osm, drawPts = [], drawLine = null, drawing = false;
+function initMap(){
+  if (map) return;
+  if (!window.L) { $('#map').innerHTML = '<p style="padding:20px">Karte braucht Internet (Kartendienst konnte nicht geladen werden).</p>'; return; }
+  map = L.map('map', {zoomControl:true}).setView(pos?[pos.lat,pos.lng]:[52.3,9.7], pos?15:7);
+  const esri = s => 'https://server.arcgisonline.com/ArcGIS/rest/services/' + s + '/MapServer/tile/{z}/{y}/{x}';
+  sat = L.layerGroup([
+    L.tileLayer(esri('World_Imagery'), {maxZoom:19, attribution:'Esri'}),
+    L.tileLayer(esri('Reference/World_Transportation'), {maxZoom:19, opacity:.7}),
+    L.tileLayer(esri('Reference/World_Boundaries_and_Places'), {maxZoom:19})
+  ]);
+  osm = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'© OpenStreetMap'});
+  sat.addTo(map);
+  fLayer = L.layerGroup().addTo(map);
+  myAcc = L.circle([0,0], {radius:5, color:'#f2b705', weight:1, fillOpacity:.15});
+  myMarker = L.circleMarker([0,0], {radius:9, color:'#fff', weight:3, fillColor:'#f2b705', fillOpacity:1});
+  if (pos) { myAcc.setLatLng([pos.lat,pos.lng]).addTo(map); myMarker.setLatLng([pos.lat,pos.lng]).addTo(map); }
+  map.on('click', e => {
+    if (drawing) { drawPts.push([e.latlng.lat, e.latlng.lng]); drawUpd(); return; }
+    if (D.settings.sim) onPos(e.latlng.lat, e.latlng.lng, 3);
+  });
+  drawFields();
+  const b = fitAll(); if (b && !pos) map.fitBounds(b, {padding:[30,30]});
+}
+function ensureMe(){ if (map && !map.hasLayer(myMarker)) { myAcc.addTo(map); myMarker.addTo(map); } }
+function fitAll(){ const all = D.fields.flatMap(f => f.polys||[f.points]).flat(); return all.length ? L.latLngBounds(all) : null; }
+function drawFields(){
+  if (!map) return; fLayer.clearLayers();
+  const A = D.active;
+  D.fields.forEach(f => {
+    const e = A && A.entries.find(x=>x.fieldId===f.id);
+    const planned = A && A.plannedIds && A.plannedIds.includes(f.id);
+    const col = e ? (e.haDone!=null ? '#2f7a42' : '#f2b705') : planned ? '#4fc3f7' : '#7fd18b';
+    L.polygon(f.polys||[f.points], {color:col, weight: planned||e ? 4 : 2.5, fillOpacity: e&&e.haDone!=null ? .35 : .18})
+      .bindTooltip(f.name, {permanent:true, direction:'center', className:'flabel'})
+      .on('click', ev => { if (drawing || D.settings.sim) return; L.DomEvent.stop(ev); fieldDialog(f.id); })
+      .addTo(fLayer);
+  });
+}
+function drawUpd(){
+  if (drawLine) map.removeLayer(drawLine);
+  drawLine = L.polygon(drawPts, {color:'#f2b705', weight:3, dashArray:'6 6', fillOpacity:.15}).addTo(map);
+  $('#drawinfo').textContent = drawPts.length < 3 ? `Tippe die Ecken an (${drawPts.length} gesetzt, mind. 3).` : `${drawPts.length} Ecken · ${de(areaHa(drawPts))} ha`;
+}
+function startDraw(){ if (!map) return; drawing = true; drawPts = []; $('#drawbar').classList.add('on'); $('#mapbar').style.display='none'; drawUpd(); }
+function endDraw(){ drawing = false; if (drawLine) map.removeLayer(drawLine); drawLine=null; $('#drawbar').classList.remove('on'); $('#mapbar').style.display=''; }
+$('#b-draw').onclick = startDraw;
+$('#d-undo').onclick = () => { drawPts.pop(); drawUpd(); };
+$('#d-gps').onclick = () => { if (!pos) return toast('Noch keine Position.'); drawPts.push([pos.lat,pos.lng]); drawUpd(); };
+$('#d-cancel').onclick = endDraw;
+$('#d-ok').onclick = () => {
+  if (drawPts.length < 3) return toast('Mindestens 3 Ecken setzen.');
+  const pts = drawPts.slice(); endDraw();
+  fieldDialog(null, pts);
+};
+$('#b-center').onclick = () => { if (!pos) { startGPS(); return toast(D.settings.sim?'Simulation: auf die Karte tippen.':'Warte auf GPS…'); } map.setView([pos.lat,pos.lng], 16); };
+$('#b-layer').onclick = () => { if (map.hasLayer(sat)) { map.removeLayer(sat); osm.addTo(map); $('#b-layer').textContent='Straßenkarte'; } else { map.removeLayer(osm); sat.addTo(map); $('#b-layer').textContent='Luftbild'; } };
+
+function fieldDialog(id, pts){
+  const f = id ? byId(D.fields,id) : {name:'', crop:'', points:pts, ha: areaHa(pts)};
+  modal(`<h3 style="margin-top:0">${id?'Fläche bearbeiten':'Neue Fläche'}</h3>
+    <label>Name</label><input id="f-n" value="${esc(f.name)}" placeholder="z. B. Am Kirchweg">
+    <div class="row"><div><label>Größe (ha)</label><input id="f-ha" inputmode="decimal" value="${esc(deIn(Math.round(f.ha*100)/100))}"></div><div><label>Kultur</label><input id="f-c" value="${esc(f.crop||'')}" placeholder="z. B. Winterweizen"></div></div>
+    <p class="small mut">Größe aus der Zeichnung berechnet – kann überschrieben werden.</p>
+    <div class="row" style="margin-top:10px">${id?'<button class="btn r" data-del>Löschen</button>':''}<button class="btn" data-x>Abbrechen</button><button class="btn p" data-ok>Speichern</button></div>`, b => {
+    b.querySelector('[data-x]').onclick = closeModal;
+    b.querySelector('[data-ok]').onclick = () => {
+      const n = b.querySelector('#f-n').value.trim(); if (!n) return toast('Bitte einen Namen eingeben.');
+      f.name = n; f.crop = b.querySelector('#f-c').value.trim(); f.ha = num(b.querySelector('#f-ha').value) ?? f.ha;
+      if (!id) { f.id = uid(); D.fields.push(f); }
+      save(); closeModal(); drawFields(); render(); toast('Fläche gespeichert');
+    };
+    if (id) b.querySelector('[data-del]').onclick = () => ask(`„${f.name}“ wirklich löschen?`, 'Löschen', () => { D.fields = D.fields.filter(x=>x!==f); save(); drawFields(); render(); }, true);
+  });
+}
+
+/* ---------- Flächen ---------- */
+function renderFlaechen(){
+  const el = $('#v-flaechen');
+  const tot = D.fields.reduce((a,f)=>a+(f.ha||0),0);
+  el.innerHTML = `<h2>Flächen</h2>
+   <div class="card"><div class="big-num">${de(tot,1)} ha</div><div class="mut">${D.fields.length} Flächen hinterlegt</div>
+   <div class="row" style="margin-top:12px"><button class="btn p" id="fl-draw">Auf Karte zeichnen</button><button class="btn" id="fl-imp">GeoJSON importieren</button></div>
+   <p class="small mut">Import: Flächen-Datei im GeoJSON-Format (z. B. aus dem Agrarantrag/GIS exportiert). Shape-Dateien vorher in GeoJSON umwandeln.</p></div>
+   <div class="card list">${D.fields.slice().sort((a,b)=>a.name.localeCompare(b.name)).map(f => {
+     const n = D.jobs.filter(j=>j.entries.some(e=>e.fieldId===f.id)), l = n[n.length-1];
+     return `<div class="it"><div class="t"><b>${esc(f.name)}</b><small>${de(f.ha)} ha ${f.crop?'· '+esc(f.crop):''}${l?' · zuletzt: '+esc(l.work)+' '+new Date(l.start).toLocaleDateString('de-DE'):''}</small></div>
+     <button class="btn sm" data-hist="${f.id}">Historie</button><button class="btn sm" data-ed="${f.id}">Bearb.</button></div>`; }).join('') || '<span class="mut">Noch keine Flächen.</span>'}</div>`;
+  el.querySelector('#fl-draw').onclick = () => { show('karte'); startDraw(); };
+  el.querySelector('#fl-imp').onclick = () => { fileMode='geo'; $('#fileIn').click(); };
+  el.querySelectorAll('[data-ed]').forEach(b => b.onclick = () => fieldDialog(b.dataset.ed));
+  el.querySelectorAll('[data-hist]').forEach(b => b.onclick = () => fieldHistory(b.dataset.hist));
+}
+function fieldHistory(fid){
+  const f = byId(D.fields,fid);
+  const rows = D.jobs.flatMap(j => j.entries.filter(e=>e.fieldId===fid).map(e=>({j,e}))).reverse();
+  modal(`<h3 style="margin-top:0">Schlagkartei: ${esc(f.name)}</h3><div class="small mut">${de(f.ha)} ha ${esc(f.crop||'')}</div>
+   <div class="scroll"><table><tr><th>Datum</th><th>Arbeit</th><th>Mittel / Menge</th><th>ha</th><th>BBCH</th></tr>${rows.map(({j,e})=>`<tr><td>${new Date(e.start||j.start).toLocaleDateString('de-DE')}<div class="small mut">${fmtT(e.start)}</div></td><td>${esc(j.work)}<div class="small mut">${esc(sname(j.staffId))}</div></td><td>${esc(e.product||'')} ${e.amount!=null?de(e.amount)+' '+esc(e.unit):''}${e.weather&&!e.weather.err&&!e.weather.loading?`<div class="small mut">${de(e.weather.t,1)} °C, Wind ${de(e.weather.ws,1)} m/s</div>`:''}</td><td>${de(e.haDone)}</td><td>${esc(e.bbch||'')}</td></tr>`).join('') || '<tr><td colspan="5" class="mut">Noch keine Einträge.</td></tr>'}</table></div>
+   <button class="btn" style="width:100%;margin-top:14px" data-x>Schließen</button>`, b => b.querySelector('[data-x]').onclick = closeModal);
+}
+
+/* ---------- Betrieb (Maschinen, Mitarbeiter, Einstellungen) ---------- */
+function renderBetrieb(){
+  const el = $('#v-betrieb');
+  el.innerHTML = `<h2>Betrieb</h2>
+   <h3>Mitarbeiter</h3><div class="card list">${D.staff.map(s=>`<div class="it"><div class="t"><b>${esc(s.name)}</b></div><button class="btn r sm" data-ds="${s.id}">Entfernen</button></div>`).join('')||'<span class="mut">Noch keine</span>'}
+   <div class="row" style="margin-top:10px"><input id="n-st" placeholder="Name"><button class="btn p" id="a-st" style="flex:0 0 auto">Hinzufügen</button></div></div>
+   <h3>Traktoren</h3><div class="card list">${D.tractors.map(t=>`<div class="it"><div class="t"><b>${esc(t.name)}</b><small>${t.hours!=null?'Betriebsstunden zuletzt: '+de(t.hours,1)+' h':'Noch keine Betriebsstunden'}</small></div><button class="btn r sm" data-dt="${t.id}">Entfernen</button></div>`).join('')||'<span class="mut">Keine</span>'}
+   <div class="row" style="margin-top:10px"><input id="n-tr" placeholder="Neuer Traktor, z. B. Fendt 516"><button class="btn p" id="a-tr" style="flex:0 0 auto">Hinzufügen</button></div></div>
+   <h3>Anbaugeräte</h3><div class="card list">${D.implements.map(i=>`<div class="it"><div class="t"><b>${esc(i.name)}</b><small>${esc(TYPES[i.type]?.name||'')}</small></div><button class="btn r sm" data-di="${i.id}">Entfernen</button></div>`).join('')||'<span class="mut">Keine</span>'}
+   <div class="row" style="margin-top:10px"><input id="n-im" placeholder="Name, z. B. Amazone ZA-TS"><select id="n-ty">${Object.entries(TYPES).map(([k,v])=>`<option value="${k}">${esc(v.name)}</option>`).join('')}</select><button class="btn p" id="a-im" style="flex:0 0 auto">Hinzufügen</button></div>
+   <p class="small mut">Die Geräteart bestimmt, was abgefragt wird: Spritze → Mittel, l/ha, BBCH und Wetter; Streuer → Dünger, kg/ha, BBCH; Sämaschine → Sorte, kg/ha oder Körner/m².</p></div>
+   <h3>Abgleich zwischen Geräten</h3><div class="card" id="sy">${syncOn()?`
+     <div><span class="tag">verbunden</span> ${S.at?'zuletzt abgeglichen '+fmtD(S.at)+', '+fmtT(S.at):'noch nicht abgeglichen'}${Object.keys(S.dirty).length?' · '+Object.keys(S.dirty).length+' Änderungen warten':''}</div>
+     ${S.err?`<div class="small" style="color:var(--red);margin-top:6px">${esc(S.err==='offline'?'Kein Netz – wird nachgeholt, sobald wieder Empfang ist.':S.err)}</div>`:''}
+     <label>Verbindungscode für das nächste Gerät</label><textarea id="sy-code" rows="3" readonly style="font-size:13px">${esc(connCode())}</textarea>
+     <div class="small mut">Diesen Code auf dem Handy/Tablet unter „Betrieb → Abgleich“ einfügen. Er ist wie ein Passwort für eure Betriebsdaten – nicht weitergeben.</div>
+     <div class="row" style="margin-top:12px"><button class="btn" id="sy-copy">Code kopieren</button><button class="btn p" id="sy-now">Jetzt abgleichen</button><button class="btn r" id="sy-off">Trennen</button></div>`:`
+     <p style="margin-top:0">Damit PC, Handy und Tablet dieselben Flächen, Aufträge und Arbeiten sehen, gleicht die App über einen kostenlosen Online-Speicher (Supabase) ab. Ohne Netz wird weiter gespeichert und später nachgeholt.</p>
+     <b>Erstes Gerät (einmalig, am besten am PC):</b>
+     <ol style="margin:6px 0 0;padding-left:22px">
+       <li>Auf supabase.com kostenlos registrieren und ein neues Projekt anlegen (Region: Frankfurt).</li>
+       <li>Im Projekt links „SQL Editor“ öffnen, das Skript unten einfügen und „Run“ drücken.</li>
+       <li>Unter „Project Settings → API“ die <i>Project URL</i> und den <i>anon public</i>-Schlüssel hier eintragen.</li>
+     </ol>
+     <button class="btn sm" id="sy-sql" style="margin-top:8px">Skript kopieren</button>
+     <div class="row"><div><label>Project URL</label><input id="sy-url" placeholder="https://xxxx.supabase.co"></div><div><label>anon public key</label><input id="sy-key" placeholder="eyJ…"></div></div>
+     <button class="btn p" id="sy-new" style="margin-top:12px">Verbinden &amp; Betrieb anlegen</button>
+     <div class="sep"></div>
+     <b>Weiteres Gerät:</b> Verbindungscode vom ersten Gerät einfügen.
+     <textarea id="sy-in" rows="3" style="margin-top:8px;font-size:13px" placeholder="Verbindungscode hier einfügen"></textarea>
+     <label class="chk" style="border:0"><input type="checkbox" id="sy-keep"> Daten, die schon auf diesem Gerät sind, behalten und hinzufügen</label>
+     <button class="btn p" id="sy-join">Mit Betrieb verbinden</button>`}
+   </div>
+   <h3>Einstellungen &amp; Daten</h3><div class="card">
+   <label class="chk" style="border:0"><input type="checkbox" id="s-sim" ${D.settings.sim?'checked':''}> GPS simulieren (Position durch Tippen auf die Karte – zum Ausprobieren)</label>
+   <div class="row" style="margin-top:12px"><button class="btn" id="bk-ex">Sicherung speichern</button><button class="btn" id="bk-im">Sicherung laden</button></div>
+   <p class="small mut">Alle Daten liegen nur auf diesem Gerät im Browser. Aufträge am Computer geplant? Dort „Sicherung speichern“ und auf dem Handy „Sicherung laden“. Wetterdaten kommen von Open-Meteo (dafür wird die ungefähre Position übertragen).</p></div>`;
+  const add = (inp, arr, extra) => { const v = el.querySelector(inp).value.trim(); if (!v) return; arr.push(Object.assign({id:uid(),name:v}, extra)); save(); render(); };
+  el.querySelector('#a-st').onclick = () => add('#n-st', D.staff);
+  el.querySelector('#a-tr').onclick = () => add('#n-tr', D.tractors);
+  el.querySelector('#a-im').onclick = () => add('#n-im', D.implements, {type:el.querySelector('#n-ty').value});
+  el.querySelectorAll('[data-ds]').forEach(b => b.onclick = () => { D.staff = D.staff.filter(t=>t.id!==b.dataset.ds); save(); render(); });
+  el.querySelectorAll('[data-dt]').forEach(b => b.onclick = () => { D.tractors = D.tractors.filter(t=>t.id!==b.dataset.dt); save(); render(); });
+  el.querySelectorAll('[data-di]').forEach(b => b.onclick = () => { D.implements = D.implements.filter(t=>t.id!==b.dataset.di); save(); render(); });
+  el.querySelector('#s-sim').onchange = e => { D.settings.sim = e.target.checked; save(); if (D.settings.sim) { stopGPS(); $('#gpsbadge').textContent='Simulation'; } else startGPS(); };
+  el.querySelector('#bk-ex').onclick = () => download('ackerbuch-sicherung-' + today() + '.json', JSON.stringify(D), 'application/json');
+  el.querySelector('#bk-im').onclick = () => { fileMode='backup'; $('#fileIn').click(); };
+  const q = s => el.querySelector(s);
+  if (syncOn()) {
+    q('#sy-copy').onclick = () => copy(connCode(), 'Verbindungscode kopiert');
+    q('#sy-now').onclick = async () => { await sync(); render(); };
+    q('#sy-off').onclick = () => ask('Abgleich auf diesem Gerät trennen? Die Daten bleiben auf dem Gerät.', 'Trennen', () => { S.url = S.key = S.farm = ''; S.err = null; saveS(); syncBadge(); render(); });
+  } else {
+    q('#sy-sql').onclick = () => copy(SQL, 'Skript kopiert – im SQL Editor einfügen');
+    q('#sy-new').onclick = () => {
+      const url = q('#sy-url').value.trim(), key = q('#sy-key').value.trim();
+      if (!/^https:\/\/.+/.test(url) || key.length < 20) return toast('Bitte Project URL und anon key eintragen.');
+      const a = new Uint8Array(24); crypto.getRandomValues(a);
+      connect({url, key, farm: Array.from(a, x => x.toString(16).padStart(2,'0')).join('')}, true);
+    };
+    q('#sy-join').onclick = () => {
+      let c; try { c = JSON.parse(atob(q('#sy-in').value.trim().replace(/^ACKERBUCH:/,''))); } catch(e) {}
+      if (!c || !c.url || !c.key || !c.farm) return toast('Verbindungscode ungültig.');
+      connect(c, q('#sy-keep').checked);
+    };
+  }
+}
+const connCode = () => 'ACKERBUCH:' + btoa(JSON.stringify({url:S.url, key:S.key, farm:S.farm}));
+async function copy(text, msg){ try { await navigator.clipboard.writeText(text); toast(msg); } catch(e) { toast('Kopieren nicht möglich – Text markieren und kopieren.'); } }
+async function connect(c, keep){
+  const old = {url:S.url, key:S.key, farm:S.farm};
+  Object.assign(S, {url:c.url, key:c.key, farm:c.farm, last:'1970-01-01T00:00:00Z', err:null, at:null});
+  try { await rpc('ab_pull', {p_farm:S.farm, p_since:'2999-01-01T00:00:00Z'}); }
+  catch(e) { Object.assign(S, old); saveS(); return toast('Verbindung fehlgeschlagen: ' + (e.message||e)); }
+  applying = true;
+  if (!keep) COLS.forEach(col => D[col] = []);
+  S.h = {}; S.dirty = {}; track(); applying = false;
+  if (keep) for (const col of COLS) for (const r of D[col]) { r.u = r.u || Date.now(); S.dirty[col+':'+r.id] = r.u; }
+  saveS(); try { localStorage.setItem(KEY, JSON.stringify(D)); } catch(e) {}
+  toast('Verbunden – gleiche ab…');
+  await sync(); render(); updCount();
+}
+const SQL = `-- Ackerbuch: Online-Speicher für den Abgleich (einmal im Supabase SQL Editor ausführen)
+create table if not exists ackerbuch (
+  farm text not null,
+  id text not null,
+  kind text,
+  data jsonb,
+  deleted boolean not null default false,
+  u bigint not null default 0,
+  updated_at timestamptz not null default clock_timestamp(),
+  primary key (farm, id)
+);
+create index if not exists ackerbuch_farm_time on ackerbuch (farm, updated_at);
+-- Kein direkter Zugriff auf die Tabelle: nur über die zwei Funktionen mit Betriebscode
+alter table ackerbuch enable row level security;
+
+create or replace function ab_push(p_farm text, p_rows jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if length(p_farm) < 32 then raise exception 'Betriebscode ungültig'; end if;
+  insert into ackerbuch (farm, id, kind, data, deleted, u, updated_at)
+  select p_farm, r->>'id', r->>'kind', r->'data', coalesce((r->>'deleted')::boolean, false), coalesce((r->>'u')::bigint, 0), clock_timestamp()
+  from jsonb_array_elements(p_rows) r
+  on conflict (farm, id) do update
+    set kind = excluded.kind, data = excluded.data, deleted = excluded.deleted, u = excluded.u, updated_at = clock_timestamp()
+    where ackerbuch.u <= excluded.u;
+end $$;
+
+create or replace function ab_pull(p_farm text, p_since timestamptz)
+returns table (id text, kind text, data jsonb, deleted boolean, u bigint, updated_at timestamptz)
+language plpgsql security definer set search_path = public as $$
+begin
+  if length(p_farm) < 32 then raise exception 'Betriebscode ungültig'; end if;
+  return query select a.id, a.kind, a.data, a.deleted, a.u, a.updated_at from ackerbuch a
+    where a.farm = p_farm and a.updated_at > p_since order by a.updated_at limit 2000;
+end $$;
+
+grant execute on function ab_push(text, jsonb) to anon;
+grant execute on function ab_pull(text, timestamptz) to anon;
+`;
+
+/* ---------- Verlauf ---------- */
+function renderVerlauf(){
+  const el = $('#v-verlauf');
+  const jobs = D.jobs.slice().reverse();
+  el.innerHTML = `<h2>Verlauf</h2>
+   <div class="row" style="margin-bottom:12px"><button class="btn p" id="csv">Als Tabelle exportieren (CSV)</button><button class="btn" id="csvc">Tabelle kopieren</button></div>
+   ${jobs.map(j => `<div class="card" style="cursor:pointer" data-j="${j.id}"><div class="small mut">${fmtD(j.start)} · ${fmtT(j.start)}–${fmtT(j.end)}${j.hStart!=null&&j.hEnd!=null?' · '+de(j.hEnd-j.hStart,1)+' Bh':''}</div>
+     <b style="font-size:19px">${esc(j.work)}</b><div class="small">${[sname(j.staffId), byId(D.tractors,j.tractorId)?.name, byId(D.implements,j.implementId)?.name||'ohne Gerät'].filter(Boolean).map(esc).join(' · ')}</div>
+     <div class="small mut">${j.entries.map(e=>esc(fname(e.fieldId))).join(', ') || 'keine Flächen'} · ${de(sumHa(j))} ha</div></div>`).join('') || '<div class="card mut">Noch keine abgeschlossenen Arbeiten.</div>'}`;
+  el.querySelectorAll('[data-j]').forEach(c => c.onclick = () => openJob(c.dataset.j));
+  el.querySelector('#csv').onclick = () => download('ackerbuch-' + today() + '.csv', '﻿' + csv(), 'text/csv');
+  el.querySelector('#csvc').onclick = async () => { try { await navigator.clipboard.writeText(csv()); toast('Kopiert – in Excel einfügen.'); } catch(e) { toast('Kopieren nicht möglich.'); } };
+}
+function openJob(id){
+  const j = D.jobs.find(x=>x.id===id); if (!j) return;
+  modal(`<div class="small mut">${fmtD(j.start)} · ${fmtT(j.start)}–${fmtT(j.end)} · ${fmtDur((j.end-j.start)/1000)}</div>
+   <h3 style="margin-top:4px">${esc(j.work)}</h3><div>${[sname(j.staffId), byId(D.tractors,j.tractorId)?.name, byId(D.implements,j.implementId)?.name||'ohne Gerät'].filter(Boolean).map(esc).join(' · ')}</div>
+   <div class="row" style="margin-top:8px"><div><label>Betriebsstunden Beginn</label><input id="j-h1" inputmode="decimal" value="${esc(deIn(j.hStart))}"></div><div><label>Ende</label><input id="j-h2" inputmode="decimal" value="${esc(deIn(j.hEnd))}"></div></div>
+   <div class="small mut" style="margin-top:4px">${j.hStart!=null&&j.hEnd!=null?'Traktorstunden: <b>'+de(j.hEnd-j.hStart,1)+' h</b>':''}</div>
+   <div class="list" style="margin-top:8px">${j.entries.map(e => entryCard(e, j, true)).join('') || '<span class="mut">Keine Flächen</span>'}</div>
+   <div class="row" style="margin-top:14px"><button class="btn r" data-del>Löschen</button><button class="btn" data-add>+ Fläche</button><button class="btn p" data-x>Schließen</button></div>`, b => {
+    const saveH = () => { j.hStart = num(b.querySelector('#j-h1').value); j.hEnd = num(b.querySelector('#j-h2').value); save(); };
+    b.querySelector('#j-h1').onchange = b.querySelector('#j-h2').onchange = saveH;
+    b.querySelector('[data-x]').onclick = () => { saveH(); closeModal(); render(); };
+    b.querySelectorAll('[data-e]').forEach(x => x.onclick = () => { saveH(); entryDialog(x.dataset.e, j); });
+    b.querySelector('[data-add]').onclick = () => { saveH(); pickField(fid => entryDialog(fid, j)); };
+    b.querySelector('[data-del]').onclick = () => ask('Diesen Eintrag endgültig löschen?','Löschen', () => { D.jobs = D.jobs.filter(x=>x!==j); save(); render(); }, true);
+  });
+}
+function csv(){
+  const q = v => '"' + String(v ?? '').replace(/"/g,'""') + '"';
+  const rows = [['Datum','Beginn','Ende','Mitarbeiter','Traktor','Betriebsstd. Beginn','Betriebsstd. Ende','Traktorstunden','Anbaugerät','Arbeit','Fläche','Kultur','Fläche ha','bearbeitet ha','Mittel/Sorte','Menge','Einheit','Gesamtmenge','BBCH','Temperatur °C','Wind m/s','Böen m/s','Windrichtung','rel. Feuchte %','Niederschlag mm','Zeit auf Fläche (min)','Notiz']];
+  D.jobs.forEach(j => j.entries.forEach(e => {
+    const f = byId(D.fields,e.fieldId)||{}, w = e.weather && e.weather.at ? e.weather : {};
+    const tot = e.amount!=null && (e.unit||'').endsWith('/ha') ? e.amount*(e.haDone ?? f.ha ?? 0) : null;
+    rows.push([new Date(e.start||j.start).toLocaleDateString('de-DE'), fmtT(e.start||j.start), fmtT(e.end||j.end), sname(j.staffId), byId(D.tractors,j.tractorId)?.name, de(j.hStart,1), de(j.hEnd,1), j.hStart!=null&&j.hEnd!=null?de(j.hEnd-j.hStart,1):'',
+      byId(D.implements,j.implementId)?.name, j.work, f.name, f.crop, de(f.ha), de(e.haDone), e.product, de(e.amount), e.unit, de(tot,1), e.bbch,
+      de(w.t,1), de(w.ws,1), de(w.wg,1), w.wd!=null?DIRS[Math.round(w.wd/45)%8]:'', de(w.rh,0), de(w.p,1), Math.round(e.secs/60), e.note]);
+  }));
+  return rows.map(r => r.map(q).join(';')).join('\r\n');
+}
+function today(){ const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); }
+function download(name, text, type){
+  try { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text],{type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000); }
+  catch(e) { toast('Download nicht möglich.'); }
+}
+
+/* ---------- Datei-Import ---------- */
+let fileMode = null;
+$('#fileIn').onchange = async e => {
+  const file = e.target.files[0]; e.target.value=''; if (!file) return;
+  let js; try { js = JSON.parse(await file.text()); } catch(err) { return toast('Datei nicht lesbar.'); }
+  if (fileMode === 'backup') {
+    if (!js.fields || !js.jobs) return toast('Keine Ackerbuch-Sicherung.');
+    ask('Sicherung laden? Die Daten auf diesem Gerät werden ersetzt.','Laden', () => { D = Object.assign(BLANK(), js); save(); drawFields(); render(); updCount(); toast('Sicherung geladen'); }, true);
+    return;
+  }
+  const feats = js.type==='FeatureCollection' ? js.features : js.type==='Feature' ? [js] : [{geometry:js,properties:{}}];
+  let n = 0;
+  for (const ft of feats) {
+    const g = ft.geometry; if (!g) continue;
+    const polys = g.type==='Polygon' ? [g.coordinates[0]] : g.type==='MultiPolygon' ? g.coordinates.map(p=>p[0]) : [];
+    if (!polys.length) continue;
+    const ll = polys.map(r => r.map(c => [c[1], c[0]]));
+    if (Math.abs(ll[0][0][0]) > 90) { toast('Koordinaten nicht in WGS84 (Grad) – bitte als EPSG:4326 exportieren.'); break; }
+    const p = ft.properties||{};
+    const name = p.name || p.NAME || p.Name || p.bezeichnung || p.BEZEICHNUNG || p.schlagname || p.SCHLAGNAME || p.FLIK || p.flik || ('Fläche ' + (D.fields.length+1));
+    D.fields.push({id:uid(), name:String(name), crop:String(p.kultur||p.KULTUR||p.crop||''), points:ll[0], polys:ll, ha: ll.reduce((a,r)=>a+areaHa(r),0)});
+    n++;
+  }
+  save(); drawFields(); render(); toast(n + ' Flächen importiert');
+  if (map && n) map.fitBounds(fitAll(), {padding:[30,30]});
+};
+
+/* ---------- Start ---------- */
+function render(){
+  if (view==='arbeit') renderArbeit();
+  if (view==='auftraege') renderAuftraege();
+  if (view==='flaechen') renderFlaechen();
+  if (view==='betrieb') renderBetrieb();
+  if (view==='verlauf') renderVerlauf();
+  drawFields();
+}
+setInterval(() => { if (D.active && view==='arbeit' && !typing()) render(); }, 30000);
+window.ackerbuchSim = (lat,lng) => onPos(lat,lng,3); /* Testhilfe */
+render(); updCount(); syncBadge(); sync();
+if (D.active) { startGPS(); keepAwake(true); } else if (!D.settings.sim) startGPS(); else $('#gpsbadge').textContent='Simulation';
+}
+</script>
+</body>
+</html>
